@@ -502,20 +502,21 @@
 
   (add-to-list 'consult-buffer-sources 'consult--source-workspace)
 
-  (defvar consult--source-vterm
-    (list :name "Vterm Buffers"
-          :narrow ?v
-          :history 'buffer-name-history
-          :category 'buffer
-          :state #'consult--buffer-state
-          :hidden t
-          :default nil
-          :items (lambda () (consult--buffer-query
-                             :mode #'vterm-mode
-                             :sort 'visibility
-                             :as #'buffer-name))))
+  ;; (defvar consult--source-vterm
+  ;;   (list :name "Vterm Buffers"
+  ;;         :narrow ?v
+  ;;         :history 'buffer-name-history
+  ;;         :category 'buffer
+  ;;         :state #'consult--buffer-state
+  ;;         :hidden t
+  ;;         :default nil
+  ;;         :items (lambda () (consult--buffer-query
+  ;;                            :mode #'vterm-mode
+  ;;                            :sort 'visibility
+  ;;                            :as #'buffer-name))))
 
-  (add-to-list 'consult-buffer-sources 'consult--source-vterm))
+  ;; (add-to-list 'consult-buffer-sources 'consult--source-vterm)
+  )
 
 ;;; writable grep buffers
 
@@ -847,7 +848,7 @@ targets."
 (use-package hl-line
   :init
   (global-hl-line-mode 1)
-  :hook ((vterm-mode eshell-mode eat-mode)
+  :hook ((ghostel-mode eshell-mode eat-mode)
          . (lambda ()
              (setq-local global-hl-line-mode nil))))
 
@@ -867,50 +868,36 @@ targets."
 
 ;;; terminal
 
-;; vterm
-(use-package vterm
+;; ghostel
+(use-package ghostel
   :ensure t
-  :after project
-  :preface
-  (defun nmbrgts/-launch-vterm-in-dir ()
-    (require 'vterm)
-    (defvar vterm-buffer-name) ; needed for dynamic scoping
-    (let ((vterm-buffer-name
-           (format vterm-buffer-name-string
-                   (string-replace "\n" "" (substring (shell-command-to-string "fish_title") 0 -1)))))
-      (vterm)))
-
-  (defun nmbrgts/project-vterm ()
-    (interactive)
-
-    (let ((default-directory (project-root (project-current t))))
-      (nmbrgts/-launch-vterm-in-dir)))
-
-  (defun nmbrgts/dir-vterm ()
-    (interactive)
-    (nmbrgts/-launch-vterm-in-dir))
-
-  (defun nmbrgts/dwim-vterm ()
-    (interactive)
-    (if (project-current)
-        (call-interactively #'nmbrgts/project-vterm)
-      (call-interactively #'nmbrgts/dir-vterm)))
   :init
-  (add-to-list 'project-switch-commands '(nmbrgts/project-vterm "Vterm") t)
-  (add-to-list 'project-kill-buffer-conditions '(major-mode . vterm-mode))
-  :custom
-  ((vterm-copy-exclude-prompt t)
-   (vterm-always-compile-module t)
-   (vterm-disable-bold t)
-   (vterm-max-scrollback 100000)
-   (vterm-buffer-name-string "*vterm:%s*")
-   (vterm-tramp-shells '(("ssh" "/bin/bash")
-                         ("podman" "/bin/bash"))))
-  :bind (("C-c v" . #'nmbrgts/dwim-vterm)
-         ("C-c C-v" . #'nmbrgts/dir-vterm)
-         ("C-c M-v" . #'vterm)
-         :map project-prefix-map
-         ("t" . #'nmbrgts/project-vterm)))
+  (setq nmbrgts/shell-prefix-map (make-sparse-keymap))
+  (bind-key "C-c s" (cons "shell" nmbrgts/shell-prefix-map))
+
+  (defun nmbrgts/tabspaces-scoped-ghostel-other ()
+    (interactive)
+    (cl-letf ((symbol-function 'buffer-list)
+              (symbol-function 'tabspaces--buffer-list))
+      (ghostel-next)))
+
+  (setq nmbrgts/ghostel-inc 1)
+
+  (defun nmbrgts/ghostel-force-new ()
+    (interactive)
+    (ghostel nmbrgts/ghostel-inc)
+    (setq nmbrgts/ghostel-inc (+ 1 nmbrgts/ghostel-inc)))
+  :bind
+  (("C-x p s" . #'ghostel-project)
+   :map nmbrgts/shell-prefix-map
+   ("p" . #'ghostel-project)
+   ("s" . #'ghostel)
+   ("n" . #'nmbrgts/ghostel-force-new)
+   ("o" . #'nmbrgts/tabspaces-scoped-ghostel-other)
+   :repeat-map nmbrgts/shell-repeat-map
+   ("o" . #'nmbrgts/tabspaces-scoped-ghostel-other))
+  :init
+  (add-to-list 'project-switch-commands '(ghostel-project "Ghostel" ?s) t))
 
 ;; emulate a terminal
 (use-package eat
@@ -1843,43 +1830,7 @@ _p_rev       _u_pper              _=_: upper/lower       _r_esolve
       (message "loading theme...")
       (modus-themes-load-theme nmbrgts/active-theme)))
   :bind ( :map nmbrgts/toggle-prefix-map
-          ("t" . #'nmbrgts/theme-toggle))
-  :hook ((modus-themes-after-load-theme
-          . (lambda ()
-              (setq vterm-environment
-                    (setenv-internal vterm-environment
-                                     "EMACS_THEME"
-                                     (format "%s" nmbrgts/active-theme)
-                                     t))))
-         (modus-themes-after-load-theme
-          . (lambda ()
-              (mapc
-               (lambda (buffer)
-                 (when (s-starts-with? "*vterm:"
-                                       (buffer-name buffer))
-                   (with-current-buffer buffer
-                     (vterm-copy-mode -1)
-                     (vterm-send-stop)
-                     (vterm-send-key "c" nil nil :ctrl)
-                     (vterm-insert "")
-                     (vterm-send-stop)
-                     (vterm-reset-cursor-point)
-                     (vterm-send-start)
-                     (let ((in-proc (not (vterm--at-prompt-p))))
-                       (when in-proc
-                         (vterm-send-key "z" nil nil :ctrl)
-                         (vterm-insert ""))
-                       (vterm-insert (format "fish_config theme choose %s"
-                                             (if (eq nmbrgts/active-theme nmbrgts/light-theme)
-                                                 "light"
-                                               "dark")))
-                       (vterm-send-return)
-                       (vterm-insert "")
-                       (when in-proc
-                         (vterm-insert "fg")
-                         (vterm-send-return)
-                         (vterm-insert ""))))))
-               (buffer-list))))))
+          ("t" . #'nmbrgts/theme-toggle)))
 
 ;; load private config
 (let ((private-config (no-littering-expand-etc-file-name "private.el")))
