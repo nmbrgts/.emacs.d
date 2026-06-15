@@ -122,7 +122,7 @@
   :config
   ;; better default behavior for M-SPC
   (global-set-key [remap just-one-space] #'cycle-spacing)
-  :bind (("C-c s" . #'scratch-buffer)
+  :bind (("C-c b s" . #'scratch-buffer)
          :map nmbrgts/toggle-prefix-map
          ("RET" . #'toggle-word-wrap)))
 
