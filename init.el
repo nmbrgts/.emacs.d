@@ -752,7 +752,7 @@ targets."
         doom-modeline-env-version nil
         doom-modeline-buffer-encoding nil
         doom-modeline-window-width-limit 120
-        doom-modeline-buffer-file-name-style 'relative-from-project)
+        doom-modeline-buffer-file-name-style 'auto)
   :hook ((after-init . doom-modeline-mode)
          (modus-themes-after-load-theme
           . (lambda ()
