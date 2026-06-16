@@ -235,12 +235,12 @@
         ;; TODO: create a system for generalizing the display rules I want,
         ;;       so display definitions don't need to be centralized here.
         '(;; top bar interactive
-          ("^\\*[[:alnum:]-\.]*\\(shell\\|term\\|eshell\\|vterm\\|eat\\|Python\\|ielm\\)\\*$"
+          ("^\\*[[:alnum:]-\.]*\\(shell\\|term\\|eshell\\|ghostel\\|eat\\|Python\\|ielm\\)\\*$"
            (nmbrgts/display-buffer-in-side-window-and-select)
            (side . bottom)
            (slot . 1)
            (window-height . 0.30))
-          ("^\\*vterm:"
+          ("^\\*ghostel:"
            (display-buffer-reuse-window display-buffer-in-side-window)
            (side . bottom)
            (slot . 1)
