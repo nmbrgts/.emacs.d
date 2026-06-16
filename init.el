@@ -502,21 +502,20 @@
 
   (add-to-list 'consult-buffer-sources 'consult--source-workspace)
 
-  ;; (defvar consult--source-vterm
-  ;;   (list :name "Vterm Buffers"
-  ;;         :narrow ?v
-  ;;         :history 'buffer-name-history
-  ;;         :category 'buffer
-  ;;         :state #'consult--buffer-state
-  ;;         :hidden t
-  ;;         :default nil
-  ;;         :items (lambda () (consult--buffer-query
-  ;;                            :mode #'vterm-mode
-  ;;                            :sort 'visibility
-  ;;                            :as #'buffer-name))))
+  (defvar consult--source-ghostel
+    (list :name "Ghostel Buffers"
+          :narrow ?s
+          :history 'buffer-name-history
+          :category 'buffer
+          :state #'consult--buffer-state
+          :hidden t
+          :default nil
+          :items (lambda () (consult--buffer-query
+                             :mode #'ghostel-mode
+                             :sort 'visibility
+                             :as #'buffer-name))))
 
-  ;; (add-to-list 'consult-buffer-sources 'consult--source-vterm)
-  )
+  (add-to-list 'consult-buffer-sources 'consult--source-ghostel))
 
 ;;; writable grep buffers
 
